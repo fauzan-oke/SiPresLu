@@ -1,57 +1,59 @@
-# SiPresLu — Aplikasi Presensi Online Penataan di Luar Kantor (MySQL)
+# SiPresLu — Aplikasi Presensi Online Penataan di Luar Kantor (MySQL + Docker)
 
-Aplikasi web presensi online khusus petugas penataan di luar kantor dengan validasi **titik lokasi GPS (geofencing)**, **tangkap wajah kamera + deteksi wajah + watermark koordinat & waktu**, serta **manajemen periode dan jam presensi tertentu**, terhubung ke **database MySQL**.
+Aplikasi web presensi online khusus petugas penataan di luar kantor dengan validasi **titik lokasi GPS (geofencing)**, **tangkap wajah kamera + deteksi wajah + watermark koordinat & waktu**, **manajemen periode & jam presensi tertentu**, **import petugas CSV**, serta siap dijalankan di dalam **Docker** dengan database **MySQL**.
 
 ## Fitur Utama
 
 1. **Penyimpanan Database MySQL**:
-   - Menggunakan `mysql2/promise` dengan *connection pooling* dan skema tabel otomatis (`employees`, `assignments`, `assignment_employees`, `attendance_logs`).
-   - Otomatis membuat tabel dan mengisi data awal (*seed*) saat pertama kali terhubung ke database MySQL yang masih kosong.
+   - Menggunakan `mysql2/promise` dengan *connection pooling* dan pembuatan tabel otomatis (`employees`, `assignments`, `assignment_employees`, `attendance_logs`).
 2. **Titik Lokasi GPS & Geofencing**:
-   - Mengunci koordinat GPS petugas secara real-time dan menghitung jarak Haversine ke titik lokasi penataan.
-   - Mendukung peta interaktif (OpenStreetMap via Leaflet.js, dilengkapi *Canvas Coordinate Radar* otomatis jika offline).
+   - Menghitung jarak Haversine ke titik penataan, peta interaktif (Esri World Street Map / Satelit / OpenStreetMap + radar offline).
 3. **Tangkap Wajah (Face Capture)**:
-   - Kamera depan WebRTC dengan panduan bingkai oval, deteksi wajah & pencahayaan, serta *watermark* Nama, NIP, Kode Penugasan, Koordinat GPS, Jarak, dan Waktu WIB.
+   - Kamera depan WebRTC dengan panduan oval, deteksi wajah & pencahayaan, serta *watermark* Nama, NIP, Kode Penugasan, Koordinat GPS, Jarak, dan Waktu WIB.
 4. **Periode & Jam Presensi Tertentu**:
    - Rentang tanggal periode (`start_date` – `end_date`) serta jendela jam Masuk & Pulang berbasis WIB (`Asia/Jakarta`).
-5. **Dashboard Koordinator & Ekspor CSV**:
-   - KPI harian, peta titik penataan, verifikasi foto wajah vs referensi, CRUD Lokasi/Periode & Petugas, serta ekspor CSV.
+5. **Keamanan & Manajemen Petugas**:
+   - Pembatasan percobaan login (*rate limit*), header keamanan HTTP, konfirmasi modal logout & hapus, pencarian petugas, serta import/template CSV.
 
 ---
 
-## Cara Menjalankan (Node.js + MySQL)
+## Menjalankan di Server Production (Docker)
 
-Membutuhkan **Node.js >= 22** dan server **MySQL** yang sudah aktif.
-
-1. Pasang dependensi (jika belum):
+1. Clone dari GitHub lalu salin `.env.example` menjadi `.env`:
    ```bash
-   npm install
+   cp .env.example .env
+   nano .env
    ```
+   Sesuaikan `APP_SECRET`, `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, dan `DB_NAME`:
+   - Jika MySQL berjalan langsung di server host yang sama, gunakan `DB_HOST=host.docker.internal`.
+   - Jika MySQL berada di container lain / jaringan Docker atau IP server terpisah, isi dengan nama service/IP server MySQL tersebut.
 
-2. Salin `.env.example` menjadi `.env`, lalu isi kredensial MySQL Anda (`DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`):
-   ```powershell
-   Copy-Item .env.example .env
-   ```
-   *(Pastikan database `DB_NAME` sudah dibuat di MySQL Anda, atau ubah `DB_CREATE_IF_MISSING=true` bila user memiliki hak `CREATE DATABASE`.)*
-
-3. Jalankan aplikasi:
+2. Build & jalankan container:
    ```bash
-   npm start
+   docker compose up -d --build
+   ```
+   *(Atau menggunakan `docker build` & `docker run` jika server memakai Docker CLI tanpa Compose.)*
+
+3. Cek status container & log:
+   ```bash
+   docker ps
+   docker logs -f sipreslu-presensi
    ```
 
-4. Buka browser ke `http://localhost:3050`.
+4. Pasang **Nginx Reverse Proxy + HTTPS (SSL)** di depan port `3050` agar kamera dan GPS diizinkan oleh browser.
+
+---
+
+## Menjalankan Lokal Tanpa Docker
+
+```bash
+npm install
+# Pastikan file .env sudah berisi DB_HOST=127.0.0.1 dan kredensial MySQL lokal
+npm start
+```
 
 ## Pengujian Otomatis
 
 ```bash
 npm test
 ```
-
-## Akun Demo Bawaan
-
-| Peran | NIP / ID | PIN | Nama |
-| :--- | :--- | :--- | :--- |
-| **Koordinator (Admin)** | `19880101001` | `123456` | Rizky Pratama |
-| **Petugas Lapangan** | `19920415002` | `123456` | Budi Santoso |
-| **Petugas Lapangan** | `19950822003` | `123456` | Siti Aminah |
-| **Petugas Lapangan** | `19941103004` | `123456` | Andi Wijaya |

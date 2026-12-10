@@ -1,0 +1,26 @@
+services:
+  presensi-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: sipreslu-presensi:latest
+    container_name: sipreslu-presensi
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3050}:3050"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      PORT: 3050
+      HOST: 0.0.0.0
+      TZ: Asia/Jakarta
+      APP_SECRET: ${APP_SECRET:-presensi-luar-kantor-prod-secret-2026}
+      DB_HOST: ${DB_HOST:-host.docker.internal}
+      DB_PORT: ${DB_PORT:-3306}
+      DB_USER: ${DB_USER:-root}
+      DB_PASSWORD: ${DB_PASSWORD:-}
+      DB_NAME: ${DB_NAME:-presensi_luar_kantor}
+      DB_SSL: ${DB_SSL:-false}
+      DB_CREATE_IF_MISSING: ${DB_CREATE_IF_MISSING:-false}
+    volumes:
+      - ./data/uploads:/app/data/uploads
